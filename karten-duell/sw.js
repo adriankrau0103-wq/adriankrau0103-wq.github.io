@@ -1,4 +1,4 @@
-const NAME = 'kd-749f368942';
+const NAME = 'kd-28311ad047';
 const FILES = ['./', 'daten.bin', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kd-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));

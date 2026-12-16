@@ -17,10 +17,12 @@
 if (/Android/.test(navigator.userAgent)) { const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'app.webmanifest'; document.head.append(m); }
 </script>
 <style>
-html,body{margin:0;min-height:100%;background:#0c221c;color:#fcf6e7;font:17px/1.5 system-ui,-apple-system,sans-serif}
-form{min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;text-align:center}
-input,button{font:inherit;padding:14px;border-radius:14px;border:2px solid #e2b45c;text-align:center}
-input{background:#143830;color:#fcf6e7}button{background:#e2b45c;color:#12262a;font-weight:700}
+html,body{margin:0;min-height:100%;background:#25594a;background-image:repeating-linear-gradient(62deg,#0c221c33 0 2px,transparent 2px 50px),repeating-linear-gradient(-62deg,#0c221c33 0 2px,transparent 2px 50px);color:#f4ead5;font:19px/1.5 Georgia,'Times New Roman',serif}
+form{min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;box-sizing:border-box}
+label{font-size:26px;font-weight:700}
+input,button{font:inherit;padding:14px;border-radius:9px;border:2.5px solid #1d1a16;text-align:center;box-shadow:5px 6px 0 #1d1a16;min-width:240px}
+input{background:#f4ead5;color:#1d1a16}button{background:#e8b84a;color:#1d1a16;font-weight:700}
+#info{min-height:1.5em}
 </style>
 </head>
 <body>
