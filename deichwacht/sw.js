@@ -1,5 +1,5 @@
-const NAME = 'dw-c9402cbe84';
-const FILES = ['./', 'daten-c9402cbe84.bin', 'bilder-f629b3f5f7.bin', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
+const NAME = 'dw-b12be2b9fb';
+const FILES = ['./', 'daten-b12be2b9fb.bin', 'bilder-f31d486e24.bin', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => f.startsWith('bilder-') ? f : new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('dw-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

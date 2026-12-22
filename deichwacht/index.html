@@ -18,9 +18,15 @@ if (/Android/.test(navigator.userAgent)) { const m = document.createElement('lin
 </script>
 <style>
 html,body{margin:0;height:100%;background:#1a0f07;color:#f0e4c8;font:700 18px/1.4 system-ui,sans-serif;-webkit-text-size-adjust:100%}
-#warten{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px}
-#warten img{width:112px;height:112px;border-radius:26px;box-shadow:0 0 0 3px #a9792d,0 10px 30px #000}
-#balken{width:min(70vw,260px);height:12px;border-radius:6px;background:#0a0603;box-shadow:0 0 0 2px #a9792d;overflow:hidden}
+#warten{position:fixed;left:0;top:0;width:100vw;height:100vh;display:grid;place-content:center;justify-items:center;gap:22px;transform-origin:0 0}
+#dreh{display:none}
+/* Das Spiel liegt quer. Bei Drehsperre liegt es gedreht auf dem Bildschirm, also auch das Ladebild. */
+@media (orientation:portrait) and (pointer:coarse){#warten{width:100vh;height:100vw;transform:translateX(100vw) rotate(90deg)}
+#dreh{display:grid;justify-items:center;gap:9px;position:absolute;right:max(70px,calc(env(safe-area-inset-bottom) + 44px));top:50%;transform:translate(50%,-50%) rotate(-90deg);width:180px;font-size:17px;line-height:1;color:#ffe2ab}}
+#dreh svg{width:26px;height:44px;fill:none;stroke:#f0bd62;stroke-width:2;stroke-linecap:round;animation:dreh 2.6s ease-in-out infinite}
+@keyframes dreh{0%,18%{transform:none}52%,82%{transform:rotate(-90deg)}100%{transform:none}}
+#warten img{width:104px;height:104px;border-radius:24px;box-shadow:0 0 0 3px #a9792d,0 10px 30px #000}
+#balken{width:250px;height:12px;border-radius:6px;background:#0a0603;box-shadow:0 0 0 2px #a9792d;overflow:hidden}
 #balken i{display:block;height:100%;width:100%;background:linear-gradient(#7fd8d2,#2a8f92);transform:scaleX(0);transform-origin:left}
 form{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;padding:24px;box-sizing:border-box;text-align:center}
 form[hidden],#warten[hidden]{display:none}
@@ -33,14 +39,14 @@ button{background:linear-gradient(#d8402f,#a01c14);color:#fff}
 </style>
 </head>
 <body>
-<div id="warten" role="status" aria-label="Wird geladen"><img src="icon-180.png" alt=""><div id="balken"><i></i></div></div>
+<div id="warten" role="status" aria-label="Wird geladen"><img src="icon-180.png" alt=""><div id="balken"><i></i></div><div id="dreh" aria-hidden="true"><svg viewBox="0 0 24 40"><rect x="2" y="2" width="20" height="36" rx="4.5"/><path d="M9 34.5h6"/></svg>Dreh dein Handy</div></div>
 <form id="schloss" hidden><div class="zettel"><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></div></form>
 <script>
 {
-const STAND = 'c9402cbe84'; // Kennung dieser Fassung, bei jedem Hochladen neu
+const STAND = 'b12be2b9fb'; // Kennung dieser Fassung, bei jedem Hochladen neu
 const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info'), warten = document.getElementById('warten');
 const merken = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
-const BILDER = 'bilder-f629b3f5f7.bin', GROSS = 16271175;
+const BILDER = 'bilder-f31d486e24.bin', GROSS = 16630406;
 let da = 0;
 const holen = async name => {
   const antwort = await fetch(name); if (!antwort.ok) throw new Error('fehlt');
