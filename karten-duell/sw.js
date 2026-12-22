@@ -1,5 +1,5 @@
-const NAME = 'kd-48ff494a10';
-const FILES = ['./', 'daten-48ff494a10.bin', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
+const NAME = 'kd-5c4f7ee840';
+const FILES = ['./', 'daten-5c4f7ee840.bin', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('kd-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
