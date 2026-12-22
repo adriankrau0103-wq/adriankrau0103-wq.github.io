@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Privat</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#f24a8a;color:#fff;font:700 22px/1.4 'Trebuchet MS',system-ui,sans-serif}p{display:grid;place-content:center;min-height:100%;margin:0;padding:24px;box-sizing:border-box;text-align:center}</style>
+</head>
+<body><p id="text">Einen Moment …</p>
+<script>
+// Wirft die gespeicherte alte Fassung weg und öffnet die neue. Der Spielstand bleibt erhalten.
+(async () => {
+  try {
+    const antwort = await fetch('stand.txt?' + Date.now(), {cache: 'no-store'});
+    const neu = (await antwort.text()).trim();
+    if (!antwort.ok || !/^[0-9a-f]{10}$/.test(neu)) throw 0;
+    if ('serviceWorker' in navigator) {
+      const hier = new URL('./', location.href).href; // nur dieses Spiel, nichts anderes auf der Seite
+      for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope === hier) await r.unregister();
+    }
+    if ('caches' in window) for (const name of await caches.keys()) if (name.startsWith('nw-')) await caches.delete(name);
+    location.replace('start.html?v=' + neu + location.hash);
+  } catch (e) { document.getElementById('text').textContent = 'Kein Internet. Bitte später noch einmal öffnen.'; }
+})();
+</script>
+</body>
+</html>

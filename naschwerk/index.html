@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#27b0e3">
+<meta name="theme-color" content="#f24a8a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,22 +17,33 @@
 if (/Android/.test(navigator.userAgent)) { const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'app.webmanifest'; document.head.append(m); }
 </script>
 <style>
-html,body{margin:0;min-height:100%;background:#27b0e3;background-image:linear-gradient(#1fb1e6,#7fdff2 60%,#fff2cc);color:#3b1147;font:700 19px/1.5 'Trebuchet MS',system-ui,sans-serif}
-form{min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;text-align:center;box-sizing:border-box}
-label{font-size:26px;font-weight:800;color:#fff;text-shadow:0 2px 0 #3b1147,2px 0 #3b1147,-2px 0 #3b1147,0 -2px #3b1147}
-input,button{font:inherit;padding:14px;border-radius:26px;border:3px solid #3b1147;text-align:center;box-shadow:0 5px 0 #3b1147;min-width:240px}
-input{background:#fffaf0;color:#3b1147}button{background:#ff4f8b;color:#fff;font-weight:800}
-#info{min-height:1.5em}
+html,body{margin:0;height:100%;background:#f24a8a;color:#4a1c14;font:700 18px/1.4 'Trebuchet MS',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#warten{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:14px}
+#warten i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#fff4e4 45%,#e7c9b4);box-shadow:0 5px 8px rgba(110,0,50,.35);animation:huepf 1s ease-in-out infinite}
+#warten i:nth-child(2){animation-delay:.14s}#warten i:nth-child(3){animation-delay:.28s}
+@keyframes huepf{0%,60%,100%{transform:none}28%{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){#warten i{animation:none}}
+form{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center}
+form[hidden],#warten[hidden]{display:none}
+.zettel{display:grid;gap:14px;width:min(100%,300px);box-sizing:border-box;padding:28px 24px 26px;border-radius:26px;background:linear-gradient(#fffdf7,#fdf1df);box-shadow:0 10px 26px rgba(110,0,50,.38)}
+label{font-size:22px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;border:0;border-radius:26px;text-align:center}
+input{background:#fff;color:#4a1c14;box-shadow:inset 0 2px 5px rgba(90,20,40,.28)}
+button{background:linear-gradient(#ff86b2,#f0357c 60%,#d61c62);color:#fff;box-shadow:0 4px 9px rgba(110,0,50,.35);text-shadow:0 1px 1px #9d0a45}
+#info{min-height:1.4em;font-size:15.5px}
 </style>
 </head>
 <body>
-<form id="schloss" hidden><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></form>
+<div id="warten" role="status" aria-label="Wird geladen"><i></i><i></i><i></i></div>
+<form id="schloss" hidden><div class="zettel"><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></div></form>
 <script>
 {
-const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info');
+const STAND = 'b5fcc9719d'; // Kennung dieser Fassung, bei jedem Hochladen neu
+const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info'), warten = document.getElementById('warten');
 const merken = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
 const oeffnen = async code => {
-  const roh = new Uint8Array(await (await fetch('daten.bin')).arrayBuffer());
+  const antwort = await fetch('daten-' + STAND + '.bin'); if (!antwort.ok) throw new Error('fehlt');
+  const roh = new Uint8Array(await antwort.arrayBuffer());
   const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: roh.slice(0, 16), iterations: 600000, hash: 'SHA-256'}, basis, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
   const teile = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: roh.slice(16, 28)}, key, roh.slice(28))));
@@ -45,14 +56,49 @@ const oeffnen = async code => {
   document.body.innerHTML = teile.html;
   for (const text of teile.js) { const s = document.createElement('script'); s.textContent = text; document.body.append(s); }
 };
-const versuch = async (code, still) => {
+const versuch = async code => {
+  form.hidden = true; warten.hidden = false;
   try { await oeffnen(code); }
-  catch (e) { form.hidden = false; if (!still) info.textContent = e.name == 'OperationError' ? 'Der Code stimmt nicht.' : 'Das hat nicht geklappt. Prüf deine Internetverbindung.'; }
+  catch (e) { warten.hidden = true; form.hidden = false; info.textContent = e.name == 'OperationError' ? 'Der Code stimmt nicht.' : 'Das hat nicht geklappt. Prüf deine Internetverbindung.'; }
 };
-form.addEventListener('submit', e => { e.preventDefault(); info.textContent = 'Einen Moment …'; versuch(feld.value.trim()); });
+form.addEventListener('submit', e => { e.preventDefault(); versuch(feld.value.trim()); });
 const code = location.hash.slice(1) || merken('schloss-code-naschwerk');
-if (code) versuch(code, false); else form.hidden = false;
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (code) versuch(code); else { warten.hidden = true; form.hidden = false; }
+// Liegt im Internet eine neuere Fassung? Das wird bei jedem Start geprüft, bei jeder Rückkehr zum Spiel
+// und von Hand in der Anleitung. Antwort: 0 = schon aktuell, 1 = kein Internet, sonst lädt die Seite neu.
+const pruefe = async gewollt => {
+  let neu;
+  try {
+    const antwort = await fetch('stand.txt?' + Date.now(), {cache: 'no-store'});
+    neu = (await antwort.text()).trim();
+    if (!antwort.ok || !/^[0-9a-f]{10}$/.test(neu)) return 1;
+  } catch (e) { return 1; }
+  if (neu === STAND) return 0;
+  if (!gewollt) {
+    if (window.spielLaeuft && window.spielLaeuft()) return 0; // mitten im Spiel wird nie neu geladen
+    if (new URLSearchParams(location.search).get('v') === neu) return 0; // schon versucht, nicht im Kreis laden
+  }
+  // Die Adresse mit der neuen Kennung hat noch kein Speicher unterwegs, also kommt sicher die neue Seite.
+  location.replace(location.pathname + '?v=' + neu + (gewollt ? '&t=' + Date.now() : '') + location.hash);
+  return new Promise(() => {});
+};
+window.spielAktualisieren = () => pruefe(true);
+// Den Vorrat fürs Spielen ohne Internet gleich austauschen, statt auf den Browser zu warten.
+const sichern = async () => {
+  if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const name = 'nw-' + STAND, spiel = 'daten-' + STAND + '.bin', vorrat = await caches.open(name);
+  if (!await vorrat.match('./') || !await vorrat.match(spiel)) {
+    const seite = await (await fetch('start.html?v=' + STAND, {cache: 'no-cache'})).text(); // gleicher Inhalt wie './'
+    if (!seite.includes(STAND)) { await caches.delete(name); return; }
+    await vorrat.addAll([spiel, 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest']);
+    await vorrat.put('./', new Response(seite, {headers: {'Content-Type': 'text/html; charset=utf-8'}}));
+  }
+  for (const n of await caches.keys()) if (n.startsWith('nw-') && n !== name) await caches.delete(n);
+};
+pruefe(false).then(ergebnis => { if (ergebnis === 0) return sichern(); }).catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefe(false); });
+addEventListener('pageshow', e => { if (e.persisted) pruefe(false); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
 </script>
 </body>
