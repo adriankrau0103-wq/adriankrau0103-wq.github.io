@@ -29,7 +29,7 @@ input{background:#f4ead5;color:#1d1a16}button{background:#c8372d;color:#f4ead5;f
 <form id="schloss" hidden><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></form>
 <script>
 {
-const STAND = '5c4f7ee840'; // Kennung dieser Fassung, bei jedem Hochladen neu
+const STAND = '8114c7af69'; // Kennung dieser Fassung, bei jedem Hochladen neu
 const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info');
 const merken = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
 const oeffnen = async code => {
