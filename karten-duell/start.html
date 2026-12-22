@@ -29,7 +29,7 @@ input{background:#f4ead5;color:#1d1a16}button{background:#e8b84a;color:#1d1a16;f
 <form id="schloss" hidden><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></form>
 <script>
 {
-const STAND = '57cdd0f3c9'; // Kennung dieser Fassung, bei jedem Hochladen neu
+const STAND = 'b03666adf6'; // Kennung dieser Fassung, bei jedem Hochladen neu
 const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info');
 const merken = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
 const oeffnen = async code => {
@@ -55,7 +55,7 @@ const code = location.hash.slice(1) || merken('schloss-code');
 if (code) versuch(code, false); else form.hidden = false;
 // Kommt man zum Spiel zurück und im Internet liegt eine neuere Fassung, wird sie gleich geladen.
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) return;
+  if (document.hidden || (window.spielLaeuft && window.spielLaeuft())) return; // mitten im Spiel wird nie neu geladen
   try {
     const neu = (await (await fetch('stand.txt?' + Date.now(), {cache: 'no-store'})).text()).trim();
     if (/^[0-9a-f]{10}$/.test(neu) && neu !== STAND) location.reload();
