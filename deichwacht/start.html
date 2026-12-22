@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Privat</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0f07">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<script>
+// Nur Android braucht diese Datei zum Installieren. Auf dem iPhone ginge dadurch der Code im Link verloren.
+if (/Android/.test(navigator.userAgent)) { const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'app.webmanifest'; document.head.append(m); }
+</script>
+<style>
+html,body{margin:0;height:100%;background:#1a0f07;color:#f0e4c8;font:700 18px/1.4 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#warten{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px}
+#warten img{width:112px;height:112px;border-radius:26px;box-shadow:0 0 0 3px #a9792d,0 10px 30px #000}
+#balken{width:min(70vw,260px);height:12px;border-radius:6px;background:#0a0603;box-shadow:0 0 0 2px #a9792d;overflow:hidden}
+#balken i{display:block;height:100%;width:100%;background:linear-gradient(#7fd8d2,#2a8f92);transform:scaleX(0);transform-origin:left}
+form{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;padding:24px;box-sizing:border-box;text-align:center}
+form[hidden],#warten[hidden]{display:none}
+.zettel{display:grid;gap:14px;width:min(100%,300px);box-sizing:border-box;padding:28px 24px 26px;border-radius:14px;background:#efe0bd;color:#3a2410;box-shadow:0 0 0 3px #a9792d,0 10px 26px #000}
+label{font-size:22px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;border:0;border-radius:10px;text-align:center}
+input{background:#fff;color:#3a2410;box-shadow:inset 0 2px 5px rgba(60,30,0,.35)}
+button{background:linear-gradient(#d8402f,#a01c14);color:#fff}
+#info{min-height:1.4em;font-size:15.5px}
+</style>
+</head>
+<body>
+<div id="warten" role="status" aria-label="Wird geladen"><img src="icon-180.png" alt=""><div id="balken"><i></i></div></div>
+<form id="schloss" hidden><div class="zettel"><label for="code">Bitte Code eingeben</label><input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Öffnen</button><span id="info" role="status"></span></div></form>
+<script>
+{
+const STAND = 'c9402cbe84'; // Kennung dieser Fassung, bei jedem Hochladen neu
+const form = document.getElementById('schloss'), feld = document.getElementById('code'), info = document.getElementById('info'), warten = document.getElementById('warten');
+const merken = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
+const BILDER = 'bilder-f629b3f5f7.bin', GROSS = 16271175;
+let da = 0;
+const holen = async name => {
+  const antwort = await fetch(name); if (!antwort.ok) throw new Error('fehlt');
+  const teile = [], strom = antwort.body && antwort.body.getReader && antwort.body.getReader();
+  if (!strom) return new Uint8Array(await antwort.arrayBuffer());
+  for (;;) { const {done, value} = await strom.read(); if (done) break; teile.push(value); da += value.length; const b = document.querySelector('#balken i'); if (b) b.style.transform = 'scaleX(' + Math.min(1, da / GROSS) + ')'; }
+  return new Uint8Array(await new Blob(teile).arrayBuffer());
+};
+const oeffnen = async code => {
+  da = 0;
+  const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  const auf = async roh => {
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: roh.slice(0, 16), iterations: 600000, hash: 'SHA-256'}, basis, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    return crypto.subtle.decrypt({name: 'AES-GCM', iv: roh.slice(16, 28)}, key, roh.subarray(28));
+  };
+  const teile = JSON.parse(new TextDecoder().decode(await auf(await holen('daten-' + STAND + '.bin')))); // falscher Code fällt hier schon auf
+  const paket = await auf(await holen(BILDER)), n = new DataView(paket).getUint32(0, true), urls = {};
+  let ab = 4 + n;
+  for (const [name, lang] of JSON.parse(new TextDecoder().decode(new Uint8Array(paket, 4, n)))) { urls[name] = URL.createObjectURL(new Blob([new Uint8Array(paket, ab, lang)], {type: name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp'})); ab += lang; }
+  window.DW = name => urls[name] || name;
+  merken('schloss-code-deichwacht', code);
+  document.title = teile.titel;
+  const name = document.createElement('meta'); name.name = 'apple-mobile-web-app-title'; name.content = teile.titel;
+  const stil = document.createElement('style'); stil.textContent = teile.css.replace(/url\(([iu]\/[^)]+)\)/g, (_, u) => 'url(' + DW(u) + ')');
+  document.querySelector('head style').remove();
+  document.head.append(name, stil);
+  document.body.className = teile.klasse;
+  document.body.innerHTML = teile.html.replace(/src="([iub]\/[^"]+)"/g, (_, u) => 'src="' + DW(u) + '"');
+  for (const text of teile.js) { const s = document.createElement('script'); s.textContent = text; document.body.append(s); }
+};
+const versuch = async code => {
+  form.hidden = true; warten.hidden = false;
+  try { await oeffnen(code); }
+  catch (e) { warten.hidden = true; form.hidden = false; info.textContent = e.name == 'OperationError' ? 'Der Code stimmt nicht.' : 'Das hat nicht geklappt. Prüf deine Internetverbindung.'; }
+};
+form.addEventListener('submit', e => { e.preventDefault(); versuch(feld.value.trim()); });
+const code = location.hash.slice(1) || merken('schloss-code-deichwacht');
+if (code) versuch(code); else { warten.hidden = true; form.hidden = false; }
+// Liegt im Internet eine neuere Fassung? Das wird bei jedem Start geprüft, bei jeder Rückkehr zum Spiel
+// und von Hand in der Anleitung. Antwort: 0 = schon aktuell, 1 = kein Internet, sonst lädt die Seite neu.
+const pruefe = async gewollt => {
+  let neu;
+  try {
+    const antwort = await fetch('stand.txt?' + Date.now(), {cache: 'no-store'});
+    neu = (await antwort.text()).trim();
+    if (!antwort.ok || !/^[0-9a-f]{10}$/.test(neu)) return 1;
+  } catch (e) { return 1; }
+  if (neu === STAND) return 0;
+  if (!gewollt) {
+    if (window.spielLaeuft && window.spielLaeuft()) return 0; // mitten im Spiel wird nie neu geladen
+    if (new URLSearchParams(location.search).get('v') === neu) return 0; // schon versucht, nicht im Kreis laden
+  }
+  // Die Adresse mit der neuen Kennung hat noch kein Speicher unterwegs, also kommt sicher die neue Seite.
+  location.replace(location.pathname + '?v=' + neu + (gewollt ? '&t=' + Date.now() : '') + location.hash);
+  return new Promise(() => {});
+};
+window.spielAktualisieren = () => pruefe(true);
+// Den Vorrat fürs Spielen ohne Internet gleich austauschen, statt auf den Browser zu warten.
+const sichern = async () => {
+  if (!('caches' in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const name = 'dw-' + STAND, spiel = 'daten-' + STAND + '.bin', vorrat = await caches.open(name);
+  if (!await vorrat.match('./') || !await vorrat.match(spiel) || !await vorrat.match(BILDER)) {
+    const seite = await (await fetch('start.html?v=' + STAND, {cache: 'no-cache'})).text(); // gleicher Inhalt wie './'
+    if (!seite.includes(STAND)) { await caches.delete(name); return; }
+    await vorrat.addAll([spiel, BILDER, 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest']);
+    await vorrat.put('./', new Response(seite, {headers: {'Content-Type': 'text/html; charset=utf-8'}}));
+  }
+  for (const n of await caches.keys()) if (n.startsWith('dw-') && n !== name) await caches.delete(n);
+};
+pruefe(false).then(ergebnis => { if (ergebnis === 0) return sichern(); }).catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefe(false); });
+addEventListener('pageshow', e => { if (e.persisted) pruefe(false); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+}
+</script>
+</body>
+</html>
